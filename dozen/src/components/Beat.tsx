@@ -4,6 +4,7 @@ import { LANE_LABEL, PRESETS, voicesFor } from '../audio/drums';
 import { STEPS, actions, defaultLanes, useStore, type Lane } from '../state/store';
 import { useFrame } from '../hooks';
 import { Knob } from './Tracks';
+import ConfirmButton from './ConfirmButton';
 
 // Probability of a hit per step for "Surprise me", by lane kind (index = step % 4 position in beat).
 const DENSITY: Record<Lane['kind'], number[]> = {
@@ -81,9 +82,9 @@ export default function Beat() {
           <LaneRow key={l.id} l={l} />
         ))}
       </div>
-      <button className="linkish" onClick={() => confirm('Reset all drum lanes and sounds?') && actions.setLanes(defaultLanes())}>
+      <ConfirmButton className="linkish" ask="Tap again to reset all lanes" onConfirm={() => actions.setLanes(defaultLanes())}>
         Reset kit
-      </button>
+      </ConfirmButton>
     </section>
   );
 }

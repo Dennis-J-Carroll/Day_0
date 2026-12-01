@@ -3,6 +3,7 @@ import { engine } from '../audio/engine';
 import { deliverFile } from '../audio/wav';
 import { actions, useStore } from '../state/store';
 import { Knob } from './Tracks';
+import ConfirmButton from './ConfirmButton';
 
 export default function Studio() {
   const st = useStore((s) => s.settings);
@@ -26,7 +27,8 @@ export default function Studio() {
       actions.flash(how === 'shared' ? 'Mix ready.' : 'Mix downloaded.');
     } catch (e) {
       console.error(e);
-      actions.flash('Export failed.');
+      const code = (e as { code?: string }).code;
+      actions.flash(code === 'declined' ? 'Export cancelled.' : `Export failed${(e as Error).message ? `: ${(e as Error).message}` : '.'}`);
     }
     setBusy(false);
   };
@@ -93,14 +95,9 @@ export default function Studio() {
           )}
           {persisted && 'Storage is protected.'}
         </p>
-        <button
-          className="danger"
-          onClick={() => {
-            if (confirm('Delete all tracks and start fresh? The beat and settings stay.')) engine.newProject();
-          }}
-        >
+        <ConfirmButton ask="Tap again: delete all tracks" onConfirm={() => engine.newProject()}>
           New project
-        </button>
+        </ConfirmButton>
       </div>
 
       <div className="card help">

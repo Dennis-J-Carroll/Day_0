@@ -7,6 +7,19 @@ import {
   type AppState, type Track,
 } from '../state/store';
 import type { NoteHandle } from './synth';
+import workletSrc from './recorder-worklet.js?raw';
+
+async function loadWorklet(ctx: AudioContext) {
+  try {
+    const url = URL.createObjectURL(new Blob([workletSrc], { type: 'text/javascript' }));
+    await ctx.audioWorklet.addModule(url);
+  } catch {
+    await ctx.audioWorklet.addModule('data:text/javascript;base64,' + btoa(workletSrc));
+  }
+}
+
+/** True when running inside a claude.ai artifact frame (mic is unavailable there). */
+export const inArtifact = () => 'claude' in window;
 
 const LOOKAHEAD = 0.12; // seconds scheduled ahead of the audio clock
 const TICK_MS = 25;
@@ -75,7 +88,7 @@ class Engine {
       ctx.onstatechange = () => actions.setRt({ ready: ctx.state === 'running' });
       const resumed = ctx.resume();
       try {
-        await ctx.audioWorklet.addModule(new URL('recorder-worklet.js', document.baseURI).href);
+        await loadWorklet(ctx);
       } catch (e) {
         console.warn('recorder worklet failed to load', e);
       }
@@ -255,7 +268,7 @@ class Engine {
       this.recNode = new AudioWorkletNode(ctx, 'dozen-recorder', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     } catch {
       try {
-        await ctx.audioWorklet.addModule(new URL('recorder-worklet.js', document.baseURI).href);
+        await loadWorklet(ctx);
         this.recNode = new AudioWorkletNode(ctx, 'dozen-recorder', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
       } catch (e) {
         console.error(e);
@@ -290,7 +303,11 @@ class Engine {
       this.inputNode.connect(this.recNode!);
       return true;
     }
-    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    if (inArtifact() || !window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      if (inArtifact()) {
+        actions.flash('The mic is off in this preview link. Switch the source to Keys, or open Dozen via Tailscale to record your voice.');
+        return false;
+      }
       actions.flash('Mic needs HTTPS. Open Dozen through `tailscale serve` (see README).');
       return false;
     }
@@ -305,7 +322,11 @@ class Engine {
     } catch (e) {
       console.error(e);
       setAudioSession('playback');
-      actions.flash('Microphone permission was denied.');
+      actions.flash(
+        inArtifact()
+          ? 'The mic is off in this preview link. Switch the source to Keys, or open Dozen via Tailscale to record your voice.'
+          : 'Microphone permission was denied.',
+      );
       return false;
     }
   }

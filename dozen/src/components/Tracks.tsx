@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { engine } from '../audio/engine';
 import { MAX_TRACKS, actions, stepDur, useStore, type Track } from '../state/store';
 import { clamp, useFrame } from '../hooks';
+import ConfirmButton from './ConfirmButton';
 
 export default function Tracks() {
   const tracks = useStore((s) => s.tracks);
@@ -118,14 +119,9 @@ function TrackCard({ t, index, count, open, onToggle }: { t: Track; index: numbe
             <button disabled={index === 0} onClick={() => actions.moveTrack(t.id, -1)}>↑</button>
             <button disabled={index === count - 1} onClick={() => actions.moveTrack(t.id, 1)}>↓</button>
             <button onClick={() => engine.duplicateTrack(t.id)}>Duplicate</button>
-            <button
-              className="danger"
-              onClick={() => {
-                if (confirm(`Delete “${t.name}”?`)) engine.deleteTrack(t.id);
-              }}
-            >
+            <ConfirmButton ask="Tap to delete" onConfirm={() => engine.deleteTrack(t.id)}>
               Delete
-            </button>
+            </ConfirmButton>
           </div>
         </div>
       )}

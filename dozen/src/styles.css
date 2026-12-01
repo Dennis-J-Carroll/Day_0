@@ -124,6 +124,7 @@ code { background: var(--panel2); padding: 1px 5px; border-radius: 5px; font-siz
 .meta { color: var(--dim); font-size: 13px; margin: 4px 0 10px; }
 .linkish { background: none; border: none; color: var(--accent); padding: 4px 0; text-decoration: underline; }
 .danger { color: #ff8095; border-color: #4a2330; }
+.danger.armed, .linkish.armed { background: var(--rec); color: #fff; border-color: var(--rec); text-decoration: none; padding: 8px 12px; }
 .primary { background: var(--accent); color: #062020; font-weight: 800; border: none; width: 100%; padding: 14px; margin-top: 10px; }
 
 /* ---------- knobs (sliders) ---------- */

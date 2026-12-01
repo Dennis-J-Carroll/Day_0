@@ -1,7 +1,7 @@
 // Offline support: network-first for the page, cache-first for hashed assets.
-const CACHE = 'dozen-v1';
+const CACHE = 'dozen-v2';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './recorder-worklet.js', './manifest.webmanifest'])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './manifest.webmanifest'])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
