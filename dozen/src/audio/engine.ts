@@ -449,7 +449,7 @@ class Engine {
       await this.addBuffer(buf, file.name.replace(/\.[^.]+$/, '').slice(0, 24) || 'Import');
     } catch (e) {
       console.error(e);
-      actions.flash('Could not decode that audio file.');
+      actions.flash(`Couldn't read “${file.name}”. Try WAV, MP3, M4A/AAC, AIFF or FLAC.`);
     }
   }
 

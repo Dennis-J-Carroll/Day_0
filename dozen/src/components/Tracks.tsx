@@ -43,7 +43,7 @@ export default function Tracks() {
         <input
           ref={fileRef}
           type="file"
-          accept="audio/*"
+          // no `accept` filter: iOS greys out audio files it doesn't label as audio (e.g. some .wav/.flac/.ogg)
           hidden
           onChange={(e) => {
             const f = e.target.files?.[0];
