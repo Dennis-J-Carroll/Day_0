@@ -18,6 +18,38 @@ async function loadWorklet(ctx: AudioContext) {
   }
 }
 
+// iOS mutes Web Audio when the ring/silent switch is on, unless a media element is playing.
+// Looping a short silent WAV moves the page into the "playback" audio category, which ignores the switch.
+let unlockEl: HTMLAudioElement | null = null;
+function silentWavUrl(): string {
+  const n = 4000; // 0.5 s at 8 kHz, 16-bit mono, all zeros
+  const v = new DataView(new ArrayBuffer(44 + n * 2));
+  const w = (o: number, t: string) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, n * 2, true);
+  let bin = '';
+  new Uint8Array(v.buffer).forEach((b) => (bin += String.fromCharCode(b)));
+  return 'data:audio/wav;base64,' + btoa(bin);
+}
+/** Must run inside a user gesture (tap). Safe to call repeatedly. */
+function unlockSilentSwitch() {
+  try {
+    if (!unlockEl) {
+      unlockEl = document.createElement('audio');
+      unlockEl.setAttribute('playsinline', '');
+      unlockEl.setAttribute('x-webkit-airplay', 'deny');
+      unlockEl.preload = 'auto';
+      unlockEl.loop = true;
+      unlockEl.src = silentWavUrl();
+    }
+    if (unlockEl.paused) unlockEl.play().catch(() => undefined);
+  } catch {
+    /* best effort */
+  }
+}
+
 /** True when running inside a claude.ai artifact frame (mic is unavailable there). */
 export const inArtifact = () => 'claude' in window;
 
@@ -75,6 +107,7 @@ class Engine {
 
   /** Create/resume the AudioContext. Must be called from a user gesture the first time. */
   ensure(): Promise<void> {
+    unlockSilentSwitch();
     if (this.ctx && this.ctx.state === 'running') return Promise.resolve();
     if (this.ctx) {
       return this.ctx.resume().then(() => actions.setRt({ ready: this.ctx!.state === 'running' }));
